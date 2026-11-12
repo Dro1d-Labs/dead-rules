@@ -13,7 +13,7 @@ Open, auditable content blocking rules used by **[De-Ad](https://dro1d.org/dead.
 
 **De-Ad blocks ads without ever looking at what you browse.**
 
-Most ad blockers inspect the active page to apply complex cosmetic fixes. De-Ad refuses to do this.
+Most ad blockers inject scripts into the page to apply cosmetic fixes. De-Ad does not. Its element hiding is a list of plain CSS selectors that Safari applies by itself, so the app never sees the page it is cleaning.
 
 - **No Safari App Extension:** We do not have permission to read your URL or page content.
 - **No Automatic Reloads:** We do not perform background actions.
@@ -28,13 +28,14 @@ Safari caps each content blocker at 50,000 rules, but loads every enabled blocke
 1. Each blocker is generated as its own list (`blockerList_<category>.json`).
 2. Safari's WebKit engine compiles these rules into bytecode.
 3. Ads and trackers are blocked at the network level **before** they load.
-4. Whitelisted domains are injected per-blocker via local App Groups on your device, keeping the bundled lists intact.
+4. Element-hiding rules (`css-display-none`) remove the empty ad slots, sponsored tiles and cookie banners left on the page. Safari applies them as CSS; nothing runs in the page.
+5. Whitelisted domains are injected per-blocker via local App Groups on your device, keeping the bundled lists intact.
 
 Since the cap is per blocker, a category with more candidates than budget (ads, trackers) would otherwise throw domains away while another list sits under its own budget. As of v1.4.8 those overflow domains are **re-homed into whichever list still has room**, which is why `annoyances` holds more rules than its own sources produce — `CHANGELOG.md` records how many moved and where from. A re-homed rule is identical to what it would have been in its original list, so nothing about matching behaviour changes.
 
 Upstream lists ship `@@` exception rules — the rules that keep their own generic patterns from breaking sign-ins, video players and checkouts. Safari applies an exception only to rules earlier in the **same** list, so every blocker needs its own copy. As of v1.5.1 each blocker keeps only the exceptions its own rules can actually trigger: an exception about a video player on one site has nothing to act on in a list holding no rule that matches that site, so those slots go to blocking instead. An exception is dropped only when no rule in that list can reach it. Because Safari matches `url-filter` as a search rather than a full match, an exception like `@@||example.com^` covers *every* URL on that host, so it is kept whenever the list holds rules that can match on any host — in practice that means the reclaim comes almost entirely from `extra`, which holds only whole-domain rules. An unanchored pattern or a wildcard path keeps its exception too. The freed slots go to domains that were over budget. Nothing that could protect a site is removed: a rule that cannot match cannot protect anything.
 
-Every release is checked before it ships: `validate_lists.py` proves each list is schema-valid and under cap with its exception rules correctly trailing, `spotcheck.py` simulates WebKit's matcher to confirm that sign-in, payment and CDN hosts stay reachable while known ad and tracker hosts stay blocked, and `check_exceptions.py` takes every exception a list no longer carries and proves that list has nothing left for it to cancel.
+Every release is checked before it ships: `validate_lists.py` proves each list is schema-valid and under cap with its exception rules correctly trailing, `spotcheck.py` simulates WebKit's matcher to confirm that sign-in, payment and CDN hosts stay reachable while known ad and tracker hosts stay blocked, `check_exceptions.py` takes every exception a list no longer carries and proves that list has nothing left for it to cancel, and `webkit_check.swift` compiles every list with WebKit itself, parses every hiding selector with WebKit's own CSS parser, and loads a test page to confirm ad slots and cookie banners are hidden while page content and sign-in forms are not.
 
 ---
 
@@ -42,6 +43,7 @@ Every release is checked before it ships: `validate_lists.py` proves each list i
 
 - ✅ **~196,000 Rules Across 4 Blockers:** ads, trackers, annoyances and an extended domain list, each under Safari's per-blocker cap.
 - ✅ **Domain + Path Blocking:** whole-domain rules plus converted path/URL rules (e.g. `/pagead/`) and fetch/XHR beacon blocking.
+- ✅ **Element Hiding:** EasyList's ad selectors and the Fanboy cookie list's banner selectors on every page, plus site-specific hiding rules, as plain CSS that Safari applies (since v1.5.7).
 - ✅ **Smart Consolidation:** Blocks ad networks (e.g., `doubleclick.net`) while protecting shared content hosts.
 - ✅ **Curated Sources:** Peter Lowe, AdAway, EasyList, EasyPrivacy, Fanboy, HaGeZi Light and AdGuard Tracking Protection (see [RULES.md](RULES.md)).
 - ✅ **100% Offline:** No telemetry, no "cloud" lookups.
@@ -63,7 +65,7 @@ dead-rules/
 ├── blockerList.json              # Ads list (alias, for the primary extension)
 ├── blockerList_ads.json          # Ads blocker
 ├── blockerList_trackers.json     # Trackers blocker
-├── blockerList_annoyances.json   # Annoyances blocker (incl. cosmetic rules)
+├── blockerList_annoyances.json   # Annoyances blocker (incl. cookie-banner hiding)
 ├── blockerList_extra.json        # Extended domain blocker
 ├── RuleMeta.json                 # Aggregate + per-blocker rule counts
 ├── RULES.md                      # Detailed source attribution

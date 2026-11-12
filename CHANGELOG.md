@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.7 – 12 November 2026
+
+- 14,124 hosts newly blocked, 26,834 retired upstream
+- 22,200 rules replaced across the four blockers
+- Element hiding added: EasyList and Fanboy cookie-list hiding rules, applied by Safari as CSS (12,695 rules)
+
 ## v1.5.6 – 2 November 2026
 
 - 20,031 hosts newly blocked, 19,971 retired upstream
