@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.8 – 21 November 2026
+
+- 7,268 hosts newly blocked, 7,311 retired upstream
+- 8,908 rules replaced across the four blockers
+
 ## v1.5.7 – 12 November 2026
 
 - 14,124 hosts newly blocked, 26,834 retired upstream
